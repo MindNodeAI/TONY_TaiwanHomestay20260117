@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>嘉義民宿 Copilot - 語法修復版 v28</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* --- MOBILE LOCKDOWN CSS (FINAL LOCKED) --- */
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Lock the body strictly */
+            position: fixed; /* Prevent bouncy scrolling on iOS */
+            background-color: #f5f5f4; /* stone-100 */
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        #root {
+            height: 100%;
+            width: 100%;
+            overflow-y: auto; /* Allow internal scrolling */
+            -webkit-overflow-scrolling: touch; /* Smooth scrolling */
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Hide Scrollbar but keep functionality */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Animations */
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .animate-slide-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+        
+        /* Range Slider Styling */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%;
+            background: #0d9488; margin-top: -8px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); border: 2px solid white;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; background: #e5e7eb; border-radius: 2px;
+        }
+
+        /* Safe Area Utilities */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+        .pt-safe { padding-top: env(safe-area-inset-top); }
+    </style>
+</head>
+<body class="text-stone-900 antialiased select-none">
+    <div id="root"></div>
+
+    <script>
+        // Global Error Handler
+        window.onerror = function(message, source, lineno, colno, error) {
+            console.error(message);
+        };
+    </script>
+
+    <script type="text/babel">
+        // --- REACT CHECK ---
+        if (typeof React === 'undefined') throw new Error("React 未正確載入，請檢查網路連線");
+
+        const { useState, useEffect, useRef } = React;
+
+        // --- INTERNAL ICON SYSTEM ---
+        const IconBase = ({ children, className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+                {children}
+            </svg>
+        );
+
+        // --- ICONS (LOCKED) ---
+        const ArrowRightIcon = (props) => <IconBase {...props}><path d="M5 12h14M12 5l7 7-7 7"/></IconBase>;
+        const CheckIcon = (props) => <IconBase {...props}><path d="M20 6 9 17l-5-5"/></IconBase>;
+        const HomeIcon = (props) => <IconBase {...props}><g><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></g></IconBase>;
+        const PenToolIcon = (props) => <IconBase {...props}><path d="m12 19 7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.586 7.586M11 11l-4 4M13 19l-2 2-3-3 2-2"/></IconBase>;
+        const MessageSquareIcon = (props) => <IconBase {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></IconBase>;
+        const StarIcon = (props) => <IconBase {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconBase>;
+        const CopyIcon = (props) => <IconBase {...props}><g><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g></IconBase>;
+        const RefreshCwIcon = (props) => <IconBase {...props}><g><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g></IconBase>;
+        const SparklesIcon = (props) => <IconBase {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3z"/></IconBase>;
+        const XIcon = (props) => <IconBase {...props}><path d="M18 6 6 18M6 6l12 12"/></IconBase>;
+        const GlobeIcon = (props) => <IconBase {...props}><g><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></IconBase>;
+        const FileTextIcon = (props) => <IconBase {...props}><g><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></g></IconBase>;
+        const UploadIcon = (props) => <IconBase {...props}><g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></g></IconBase>;
+        const CameraIcon = (props) => <IconBase {...props}><g><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></g></IconBase>;
+        const InfoIcon = (props) => <IconBase {...props}><g><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></g></IconBase>;
+        const CreditCardIcon = (props) => <IconBase {...props}><g><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></g></IconBase>;
+        const LogOutIcon = (props) => <IconBase {...props}><g><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></g></IconBase>;
+        const QuoteIcon = (props) => <IconBase {...props}><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1zM15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></IconBase>;
+        const ScanLineIcon = (props) => <IconBase {...props}><g><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/></g></IconBase>;
+        const AlertCircleIcon = (props) => <IconBase {...props}><g><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></g></IconBase>;
+        const SearchIcon = (props) => <IconBase {...props}><g><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></g></IconBase>;
+        const Loader2Icon = (props) => <IconBase {...props}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></IconBase>;
+        const KeyIcon = (props) => <IconBase {...props}><g><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></g></IconBase>;
+        const ZapIcon = (props) => <IconBase {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconBase>;
+        const LightbulbIcon = (props) => <IconBase {...props}><g><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></g></IconBase>;
+        const CalendarIcon = (props) => <IconBase {...props}><g><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></g></IconBase>;
+        const CloudIcon = (props) => <IconBase {...props}><g><path d="M17.5 19c0-3.037-2.463-5.5-5.5-5.5S6.5 15.963 6.5 19 8.963 24.5 12 24.5s5.5-2.463 5.5-5.5z"/><path d="M12 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z"/></g></IconBase>;
+        const LanguagesIcon = (props) => <IconBase {...props}><g><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></g></IconBase>;
+        const PrinterIcon = (props) => <IconBase {...props}><g><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></g></IconBase>;
+        const SendIcon = (props) => <IconBase {...props}><g><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></g></IconBase>;
+        const MessageCircleIcon = (props) => <IconBase {...props}><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></IconBase>;
+        const ChevronRightIcon = (props) => <IconBase {...props}><path d="m9 18 6-6-6-6"/></IconBase>;
+        const SettingsIcon = (props) => <IconBase {...props}><g><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g></IconBase>;
+        const DownloadIcon = (props) => <IconBase {...props}><g><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></g></IconBase>;
+        const ChevronDownIcon = (props) => <IconBase {...props}><path d="m6 9 6 6 6-6"/></IconBase>;
+        const MapPinIcon = (props) => <IconBase {...props}><g><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></g></IconBase>;
+        const UsersIcon = (props) => <IconBase {...props}><g><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g></IconBase>;
+        const ImageIcon = (props) => <IconBase {...props}><g><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></g></IconBase>;
+        const ScrollTextIcon = (props) => <IconBase {...props}><g><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M15 8h-5"/><path d="M15 12h-5"/></g></IconBase>;
+        const BookOpenIcon = (props) => <IconBase {...props}><g><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></g></IconBase>;
+        const Volume2Icon = (props) => <IconBase {...props}><g><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></g></IconBase>;
+        const FileQuestionIcon = (props) => <IconBase {...props}><g><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M10 10.3c.2-.4.5-.8.9-1a2.1 2.1 0 0 1 2.6.4c.3.4.5.8.5 1.3 0 1.3-2 2-2 2"/><path d="M12 17h.01"/></g></IconBase>;
+        const MapIcon = (props) => <IconBase {...props}><g><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></g></IconBase>;
+        const LinkIcon = (props) => <IconBase {...props}><g><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></IconBase>;
+        const CheckSquareIcon = (props) => <IconBase {...props}><g><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></g></IconBase>;
+        const SlidersIcon = (props) => <IconBase {...props}><g><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></g></IconBase>;
+        const ShieldCheckIcon = (props) => <IconBase {...props}><g><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></g></IconBase>;
+        const AlertTriangleIcon = (props) => <IconBase {...props}><g><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></g></IconBase>;
+        const ServerIcon = (props) => <IconBase {...props}><g><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></g></IconBase>;
+
+        // --- 1. CONFIG ---
+        const DEFAULT_API_KEY = ""; 
+        const TARGET_MODEL = "gemini-2.5-flash-preview-09-2025";
+        const LS_KEY_PROFILE = "bnb_copilot_profile_v1";
+        const LS_KEY_API = "bnb_copilot_api_key_v1";
+
+        const TAIWAN_LOCATIONS = [
+            "基隆市", "台北市", "新北市", "桃園市", "新竹市", "新竹縣", "苗栗縣", 
+            "台中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", 
+            "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣", "澎湖縣", "金門縣", "連江縣"
+        ];
+
+        const SOCIAL_PLATFORMS = [
+            { id: 'facebook', name: 'Facebook', icon: <GlobeIcon className="w-5 h-5" />, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
+            { id: 'instagram', name: 'Instagram', icon: <CameraIcon className="w-5 h-5" />, color: 'text-pink-600', bg: 'bg-pink-50', border: 'border-pink-200' },
+            { id: 'line', name: 'Line OA', icon: <MessageCircleIcon className="w-5 h-5" />, color: 'text-green-600', bg: 'bg-green-50', border: 'border-green-200' },
+            { id: 'threads', name: 'Threads', icon: <MessageSquareIcon className="w-5 h-5" />, color: 'text-stone-800', bg: 'bg-stone-100', border: 'border-stone-300' },
+            { id: 'x', name: 'X (Twitter)', icon: <SendIcon className="w-5 h-5" />, color: 'text-stone-900', bg: 'bg-stone-50', border: 'border-stone-400' },
+            { id: 'linkedin', name: 'LinkedIn', icon: <FileTextIcon className="w-5 h-5" />, color: 'text-blue-800', bg: 'bg-blue-50', border: 'border-blue-300' }
+        ];
+
+        // --- 2. HELPER FUNCTIONS ---
+        const getTodayInfo = () => {
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
+            return { date: dateStr, lunar: "歲末年終" }; 
+        };
+
+        const safeJsonParse = (text) => {
+            try {
+                const firstBrace = text.indexOf('{');
+                const lastBrace = text.lastIndexOf('}');
+                if (firstBrace !== -1 && lastBrace !== -1) {
+                    const jsonStr = text.substring(firstBrace, lastBrace + 1);
+                    return JSON.parse(jsonStr);
+                }
+                return null;
+            } catch (e) { 
+                console.error("JSON Parse Error:", e);
+                return null; 
+            }
+        };
+
+        // --- API HELPERS ---
+        const callGeminiAPI = async (apiKey, payload, model) => {
+            if (!apiKey) throw new Error("請先輸入 API Key"); 
+            const cleanKey = apiKey.trim(); 
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cleanKey}`;
+            const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                const errorMessage = errorData.error?.message || response.statusText;
+                console.error("Gemini API Error Detail:", errorMessage);
+                throw new Error(errorMessage);
+            }
+            return await response.json();
+        };
+
+        const negotiateBestModel = async (apiKey) => {
+            const candidateModels = ["gemini-2.5-flash-preview-09-2025", "gemini-1.5-flash"];
+            let lastError = null;
+            for (const model of candidateModels) {
+                try {
+                    await callGeminiAPI(apiKey, { contents: [{ parts: [{ text: "Hi" }] }], generationConfig: { maxOutputTokens: 1 } }, model);
+                    console.log(`Connected to model: ${model}`);
+                    return model; 
+                } catch (error) {
+                    console.warn(`Failed to connect to ${model}:`, error.message);
+                    lastError = error;
+                }
+            }
+            throw lastError || new Error("無法連線到任何模型，請檢查 API Key");
+        };
+
+        const callImagenAPI = async (apiKey, prompt) => {
+            if (!apiKey) return null;
+            const cleanKey = apiKey.trim();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${cleanKey}`;
+            try {
+                const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instances: [{ prompt }], parameters: { sampleCount: 1 } }) });
+                if (!response.ok) return null;
+                const data = await response.json();
+                return `data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`;
+            } catch { return null; }
+        };
+
+        const urlToBase64 = async (url) => {
+            try {
+                const response = await fetch(url);
+                const blob = await response.blob();
+                return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve({ base64: reader.result.split(',')[1], mimeType: blob.type });
+                reader.readAsDataURL(blob);
+                });
+            } catch { return null; }
+        };
+
+        // --- DATA LOGIC ---
+        const autoFillProfile = async (apiKey, model, name, location) => {
+            const prompt = `
+            Task: Search for REAL, FACTUAL data for the B&B named "${name}" in "${location}, Taiwan".
+            
+            Return JSON with keys: address, rooms, capacity, checkIn, checkOut, parking, bookingMethods, features, oneLiner, story, nearby.
+
+            STRICT RULES:
+            1. **FACTUAL ACCURACY**: Only use data found on official websites, OTAs (Booking/Agoda), or Google Maps. 
+            2. **NO HALLUCINATIONS**: If you cannot find specific data (e.g., parking info, exact room types), return an empty string "". DO NOT GUESS.
+            3. **Address**: Must be the real address.
+            4. **Story/OneLiner**: If specific official intro is not found, GENERATE a creative one based on the B&B name and location vibe (inference allowed for marketing copy ONLY).
+            5. **Language**: All text values MUST be in Traditional Chinese (Taiwan) (繁體中文). Translate if necessary.
+            
+            Return strictly JSON.
+            `;
+            
+            try {
+                const data = await callGeminiAPI(apiKey, { 
+                    contents: [{ parts: [{ text: prompt }] }], 
+                    tools: [{ google_search: {} }] 
+                }, model);
+                
+                const text = data.candidates[0].content.parts[0].text;
+                const parsed = safeJsonParse(text); 
+                
+                if (!parsed) return {};
+
+                const sanitized = {};
+                for (const key in parsed) {
+                    const val = parsed[key];
+                    if (Array.isArray(val)) {
+                        sanitized[key] = val.join(', ');
+                    } else if (typeof val === 'object' && val !== null) {
+                        sanitized[key] = JSON.stringify(val);
+                    } else {
+                        sanitized[key] = String(val || "");
+                    }
+                }
+                
+                const hasData = Object.values(sanitized).some(val => val !== "");
+                if (!hasData) return {};
+                
+                return sanitized;
+            } catch (e) { 
+                console.error("AutoFill Error:", e);
+                return {}; 
+            }
+        };
+
+        const fetchRealWeather = async (apiKey, model, location) => {
+            const prompt = `What is the REAL-TIME current weather and temperature in ${location}, Taiwan right now? Return JSON ONLY: { "temp": number, "condition": "Sunny" | "Cloudy" | "Rainy" | "Windy", "desc": "brief desc in Traditional Chinese (Taiwan)" }`;
+            try {
+                const data = await callGeminiAPI(apiKey, { contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }] }, model);
+                return safeJsonParse(data.candidates[0].content.parts[0].text);
+            } catch (e) { 
+                if (e.message && (e.message.includes("API key not valid") || e.message.includes("400"))) throw e;
+                return null; 
+            } 
+        };
+
+        const generatePostTopics = async (apiKey, model, profile) => {
+            const prompt = `Suggest 6 specific social media post topics for a B&B named "${profile.name}". 
+            Based on features: ${profile.features} and story: ${profile.story}.
+            Return JSON: { "topics": [{ "id": "1", "title": "Example", "promptHint": "Hint" }] }
+            Strictly use Traditional Chinese (Taiwan).`;
+            try {
+                const data = await callGeminiAPI(apiKey, { contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }, model);
+                return JSON.parse(data.candidates[0].content.parts[0].text).topics;
+            } catch { return []; } 
+        };
+
+        const generateDailyQuote = async (apiKey, model) => {
+            try {
+                const data = await callGeminiAPI(apiKey, { contents: [{ parts: [{ text: "Quote for hospitality in Traditional Chinese (Taiwan) and English. JSON: {zh, en}" }] }], generationConfig: { responseMimeType: "application/json" } }, model);
+                return JSON.parse(data.candidates[0].content.parts[0].text);
+            } catch (e) {
+                if (e.message && (e.message.includes("API key not valid") || e.message.includes("400"))) throw e;
+                return null; 
+            } 
+        };
+
+        const generateContentWithGemini = async (apiKey, model, profile, inputs, task, scenarioTitle, imageBase64Data = null) => {
+            const marketingPrompt = `
+            If task='marketing', act as a Senior Marketing Consultant for a Taiwanese B&B.
+            Design 3 creative marketing campaigns based on the profile data.
+            *** IMPORTANT: ALL CONTENT MUST BE IN TRADITIONAL CHINESE (Taiwan) ***
+            Return JSON: { "ideas": [{ "title": "...", "target": "...", "concept": "...", "steps": ["step1", "step2"], "slogan": "..." }] }
+            `;
+            
+            const storyPrompt = `
+            If task='story', act as a Professional Storyteller.
+            Use the provided profile data to write a compelling Brand Story.
+            Return JSON ONLY: { 
+                "zh": "Traditional Chinese Story (Taiwan)...", 
+                "en": "English Story...", 
+                "jp": "Japanese Story...", 
+                "kr": "Korean Story..." 
+            }
+            `;
+            
+            const faqPrompt = `
+            If task='faq', act as a Customer Service Manager for "${profile.name}".
+            Use profile data (Check-in, Parking, etc.) to answer accurately.
+            Generate 5 FAQs with answers in Traditional Chinese (Taiwan), English, Japanese, and Korean.
+            Return JSON ONLY: { 
+                "faqs": [
+                    { 
+                        "q": { "zh": "...", "en": "...", "jp": "...", "kr": "..." },
+                        "a": { "zh": "...", "en": "...", "jp": "...", "kr": "..." }
+                    }
+                ]
+            }
+            `;
+
+            const attractionsPrompt = `
+            If task='attractions', act as a Local Tour Guide.
+            Find top 6 interesting tourist attractions near "${profile.address || profile.location}".
+            Content MUST be in Traditional Chinese (Taiwan) for 'zh' field.
+            Return JSON ONLY: { 
+                "attractions": [
+                    { 
+                        "name": { "zh": "...", "en": "...", "jp": "...", "kr": "..." },
+                        "desc": { "zh": "...", "en": "...", "jp": "...", "kr": "..." },
+                        "imagePrompt": "..."
+                    }
+                ]
+            }
+            `;
+
+            const translatorPrompt = `
+            If task='translator', act as a Professional Translator for B&B materials (Menu/Notices).
+            1. Extract ALL text from the image accurately.
+            2. Translate the content into Traditional Chinese (Taiwan), English, Japanese, and Korean.
+            3. Maintain the original formatting structure where possible.
+            4. Tone: Polite and clear.
+            
+            Return JSON ONLY: { 
+                "zh": "...", 
+                "en": "...", 
+                "jp": "...", 
+                "kr": "..." 
+            }
+            `;
+
+            const photoCoachPrompt = `
+            If task='photo-coach', act as a Professional Architectural Photographer & Interior Stylist.
+            1. Analyze the input image specifically for a B&B listing.
+            2. Provide constructive feedback in 3 categories: Composition, Lighting, and Staging.
+            3. Give a "Pro Tip" for immediate improvement.
+            4. **Create a Generative Image Prompt**: Write a highly detailed English prompt to generate a "Simulation" image that visualizes what the room would look like if your advice were applied (e.g. "A photorealistic bright bedroom with curtains open...").
+            
+            5. **OUTPUT LANGUAGE**: All advice MUST be in Traditional Chinese (Taiwan) (繁體中文). The 'improved_image_prompt' MUST be in English.
+            
+            Return JSON ONLY: {
+                "score": 85,
+                "composition_advice": "...",
+                "lighting_advice": "...",
+                "staging_advice": "...",
+                "pro_tip": "...",
+                "improved_image_prompt": "..." 
+            }
+            `;
+
+            const prompt = `
+            Role: Professional B&B Social Media Manager (Taiwan).
+            Task: ${task.id}. 
+            Scenario: ${scenarioTitle}. 
+            Inputs: ${JSON.stringify(inputs)}. 
+            Profile: ${JSON.stringify(profile)}. 
+            
+            *** CRITICAL: OUTPUT MUST BE IN TRADITIONAL CHINESE (繁體中文) unless specified otherwise ***
+            
+            Instructions:
+            - If task='post', return JSON with keys: facebook, instagram, line, threads, x, linkedin. Also generate 'imagePrompt' (English).
+            - If task='reply', detect language from image/text but reply in Traditional Chinese (unless user asks otherwise). Return JSON: { reply: "..." }.
+            ${marketingPrompt}
+            ${storyPrompt}
+            ${faqPrompt}
+            ${attractionsPrompt}
+            ${translatorPrompt}
+            ${photoCoachPrompt}
+            - Return JSON ONLY. NO Markdown.`;
+            
+            const parts = [{ text: prompt }];
+            if (imageBase64Data) parts.push({ inlineData: { mimeType: imageBase64Data.mimeType, data: imageBase64Data.base64 } });
+            
+            const useTools = ['story', 'marketing', 'faq', 'attractions'].includes(task.id);
+            const tools = useTools ? [{ google_search: {} }] : [];
+            const generationConfig = tools.length > 0 ? {} : { responseMimeType: "application/json" };
+
+            try {
+                const data = await callGeminiAPI(apiKey, { 
+                    contents: [{ parts }], 
+                    tools: tools,
+                    generationConfig: generationConfig 
+                }, model);
+                
+                return safeJsonParse(data.candidates[0].content.parts[0].text);
+            } catch { throw new Error("生成失敗"); }
+        };
+
+        const generatePhotoFilters = async (apiKey, uploadedImageUrl) => {
+            try {
+                const response = await fetch(uploadedImageUrl);
+                const blob = await response.blob();
+                const reader = new FileReader();
+                return new Promise((resolve) => {
+                    reader.onloadend = async () => {
+                        const base64data = reader.result.split(',')[1];
+                        
+                        const prompt = `
+                        Act as a professional photo colorist for interior design photography.
+                        Analyze this image. Determine what CSS filters would make it look like a high-end magazine photo (brighter, warmer, sharper, better contrast).
+                        
+                        Return JSON ONLY with these exact keys (values are numbers):
+                        - brightness: (default 1.0, range 0.5-2.0)
+                        - contrast: (default 1.0, range 0.5-2.0)
+                        - saturate: (default 1.0, range 0.0-3.0)
+                        - sepia: (default 0.0, range 0.0-1.0) - use slightly for warmth if needed
+                        - advice: "Short 1-sentence analysis of what you improved in Traditional Chinese (Taiwan) (繁體中文)"
+                        `;
+                        
+                        try {
+                            const data = await callGeminiAPI(apiKey, {
+                                contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: blob.type, data: base64data } }] }],
+                                generationConfig: { responseMimeType: "application/json" }
+                            }, "gemini-2.5-flash-preview-09-2025");
+                            
+                            const filters = JSON.parse(data.candidates[0].content.parts[0].text);
+                            resolve(filters);
+                        } catch (e) { 
+                            console.error("Filter Gen Error:", e);
+                            resolve({ brightness: 1.1, contrast: 1.1, saturate: 1.2, sepia: 0, advice: "AI 自動增強模式 (預設)" }); 
+                        }
+                    };
+                    reader.readAsDataURL(blob);
+                });
+            } catch { return null; }
+        };
+
+        const MAGIC_HEADER = "BNB_KEY"; 
+        const generateKeyCard = (profile) => {
+            return new Promise((resolve) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 600;
+                canvas.height = 400;
+                const ctx = canvas.getContext('2d');
+                const gradient = ctx.createLinearGradient(0, 0, 600, 400);
+                gradient.addColorStop(0, '#0f766e'); 
+                gradient.addColorStop(1, '#115e59'); 
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 600, 400);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 36px sans-serif'; 
+                ctx.fillText(profile.name || "您的民宿", 40, 80);
+                ctx.font = '20px sans-serif';
+                ctx.fillText(profile.location || "台灣", 40, 120);
+                
+                ctx.font = '16px sans-serif';
+                if (profile.oneLiner) ctx.fillText(`"${profile.oneLiner.substring(0, 30)}..."`, 40, 160);
+                
+                ctx.font = '14px sans-serif';
+                ctx.fillStyle = '#99f6e4';
+                ctx.fillText("Taiwan B&B Copilot 專屬房卡", 40, 360);
+
+                try {
+                    const jsonStr = MAGIC_HEADER + JSON.stringify(profile);
+                    const encoder = new TextEncoder();
+                    const dataBytes = encoder.encode(jsonStr);
+                    const len = dataBytes.length;
+                    const startY = 390; 
+                    const imgData = ctx.getImageData(0, startY, 600, 10);
+                    const d = imgData.data;
+                    let p = 0; 
+                    const writeByte = (byte) => {
+                        if (p >= d.length) return;
+                        if ((p + 1) % 4 === 0) { d[p] = 255; p++; } 
+                        d[p] = byte;
+                        p++;
+                    };
+                    writeByte((len >> 24) & 0xFF);
+                    writeByte((len >> 16) & 0xFF);
+                    writeByte((len >> 8) & 0xFF);
+                    writeByte(len & 0xFF);
+                    for (let i = 0; i < len; i++) { writeByte(dataBytes[i]); }
+                    while (p < d.length) { if ((p + 1) % 4 === 0) d[p] = 255; p++; }
+                    ctx.putImageData(imgData, 0, startY);
+                } catch (e) { console.error("Encode error", e); }
+                
+                resolve(canvas.toDataURL('image/png'));
+            });
+        };
+
+        const readKeyCard = (file) => {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 600;
+                    canvas.height = 400;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, 600, 400);
+
+                    try {
+                        const startY = 390; 
+                        const imgData = ctx.getImageData(0, startY, 600, 10);
+                        const d = imgData.data;
+                        let p = 0;
+                        const readByte = () => {
+                            if (p >= d.length) return 0;
+                            if ((p + 1) % 4 === 0) p++; 
+                            const byte = d[p];
+                            p++;
+                            return byte;
+                        };
+                        const b1 = readByte();
+                        const b2 = readByte();
+                        const b3 = readByte();
+                        const b4 = readByte();
+                        const len = (b1 << 24) | (b2 << 16) | (b3 << 8) | b4;
+
+                        if (len <= 0 || len > 100000) throw new Error("Invalid data");
+                        const bytes = new Uint8Array(len);
+                        for (let i = 0; i < len; i++) bytes[i] = readByte();
+
+                        const decoder = new TextDecoder();
+                        const jsonStr = decoder.decode(bytes);
+                        if (!jsonStr.startsWith(MAGIC_HEADER)) throw new Error("Invalid Header");
+                        resolve(JSON.parse(jsonStr.substring(MAGIC_HEADER.length)));
+                    } catch (e) { reject("讀取失敗：這張圖片不是有效的數位房卡"); }
+                };
+                img.onerror = () => reject("圖片載入失敗");
+                img.src = URL.createObjectURL(file);
+            });
+        };
+
+        const downloadImageFile = (imageUrl, filename) => {
+            const link = document.createElement('a');
+            link.href = imageUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        const downloadFilteredImage = (imgUrl, filters) => {
+            const img = new Image();
+            img.crossOrigin = "Anonymous";
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth;
+                canvas.height = img.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.filter = `brightness(${filters.brightness}) contrast(${filters.contrast}) saturate(${filters.saturate}) sepia(${filters.sepia}) hue-rotate(${filters.hue_rotate || 0}deg)`;
+                ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight);
+                downloadImageFile(canvas.toDataURL('image/png', 1.0), 'optimized_photo_HQ.png');
+            };
+            img.src = imgUrl;
+        };
+
+        const printToPdf = (content, title) => {
+            const w = window.open();
+            w.document.write(`<h1>${title}</h1><pre>${content}</pre>`);
+            w.print();
+            w.close();
+        };
+
+        const copyToClipboard = (text) => {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed"; 
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try { document.execCommand('copy'); alert("複製成功！"); } catch (err) { alert("複製失敗"); }
+            document.body.removeChild(textArea);
+        };
+
+        const speak = (text, lang) => {
+            if (!('speechSynthesis' in window)) {
+                return alert("您的瀏覽器不支援語音朗讀");
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            const langMap = { 'zh': 'zh-TW', 'en': 'en-US', 'jp': 'ja-JP', 'kr': 'ko-KR' };
+            const targetLang = langMap[lang] || 'zh-TW';
+            utterance.lang = targetLang;
+            let voices = window.speechSynthesis.getVoices();
+            const setVoice = () => {
+                voices = window.speechSynthesis.getVoices();
+                let voice = voices.find(v => v.lang === targetLang) || voices.find(v => v.lang.startsWith(targetLang.split('-')[0]));
+                if (voice) utterance.voice = voice;
+                window.speechSynthesis.speak(utterance);
+            };
+            if (voices.length === 0) {
+                window.speechSynthesis.onvoiceschanged = () => { setVoice(); window.speechSynthesis.onvoiceschanged = null; };
+            } else { setVoice(); }
+        };
+
+        const Card = ({ children, className = "", onClick }) => (
+            <div onClick={onClick} className={`bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden active:scale-98 transition-transform duration-200 ${className} ${onClick ? 'cursor-pointer' : ''}`}>{children}</div>
+        );
+
+        const Button = ({ children, onClick, disabled, className="", variant="primary" }) => {
+            const variants = {
+                primary: "bg-teal-600 text-white shadow-lg shadow-teal-200 disabled:opacity-50 disabled:shadow-none",
+                secondary: "bg-white text-stone-600 border border-stone-200 hover:bg-stone-50",
+            };
+            return (
+                <button onClick={onClick} disabled={disabled} className={`w-full py-4 rounded-xl font-bold text-base tracking-wide active:scale-95 transition-all flex items-center justify-center gap-2 ${variants[variant] || variants.primary} ${className}`}>
+                    {children}
+                </button>
+            );
+        };
+
+        const LogoutModal = ({ onClose, onConfirm }) => (
+            <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+                <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative">
+                    <div className="text-center space-y-4">
+                        <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <LogOutIcon className="w-8 h-8 text-red-500"/>
+                        </div>
+                        <h3 className="text-xl font-bold text-stone-800">確定要登出嗎？</h3>
+                        <p className="text-stone-500 text-sm">這將清除您手機上的暫存資料。<br/>建議您先下載「數位房卡」備份。</p>
+                        
+                        <div className="flex gap-3 pt-2">
+                            <Button onClick={onClose} variant="secondary">取消</Button>
+                            <Button onClick={onConfirm} className="bg-red-500 shadow-red-200">確定登出</Button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const InfoModal = ({ onClose }) => (
+            <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+                <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative overflow-y-auto max-h-[80vh]">
+                    <button onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-600"><XIcon className="w-6 h-6"/></button>
+                    
+                    <div className="space-y-6">
+                        <div className="text-center">
+                            <div className="w-16 h-16 bg-teal-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <InfoIcon className="w-8 h-8 text-teal-600"/>
+                            </div>
+                            <h3 className="text-xl font-bold text-stone-800">APP 使用注意事項</h3>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div className="bg-stone-50 p-4 rounded-xl border border-stone-100">
+                                <h4 className="font-bold text-stone-700 mb-1 flex items-center gap-2"><ShieldCheckIcon className="w-4 h-4 text-teal-600"/> 版權聲明</h4>
+                                <p className="text-xs text-stone-500 leading-relaxed">
+                                    本應用程式架構與設計版權歸 <strong>TONY STUDIO 楊文澤老師</strong> 所有。未經授權，請勿擅自複製、修改或用於商業轉售。
+                                </p>
+                            </div>
+
+                            <div className="bg-stone-50 p-4 rounded-xl border border-stone-100">
+                                <h4 className="font-bold text-stone-700 mb-1 flex items-center gap-2"><KeyIcon className="w-4 h-4 text-teal-600"/> 隱私與安全</h4>
+                                <p className="text-xs text-stone-500 leading-relaxed">
+                                    您的 <strong>Google Gemini API Key</strong> 僅儲存於您個人的手機瀏覽器端 (Local Storage)，我們絕不會收集、上傳或分享您的金鑰至任何第三方伺服器。請妥善保管您的金鑰，勿洩漏給他人。
+                                </p>
+                            </div>
+                            
+                            <div className="bg-stone-50 p-4 rounded-xl border border-stone-100">
+                                <h4 className="font-bold text-stone-700 mb-1 flex items-center gap-2"><ServerIcon className="w-4 h-4 text-teal-600"/> API 系統限制</h4>
+                                <p className="text-xs text-stone-500 leading-relaxed">
+                                    Google Gemini API 模型可能會不定時更新或調整，若遇到功能暫時無法使用，此為 API 系統端的限制，敬請見諒。
+                                </p>
+                            </div>
+
+                            <div className="bg-stone-50 p-4 rounded-xl border border-stone-100">
+                                <h4 className="font-bold text-stone-700 mb-1 flex items-center gap-2"><CreditCardIcon className="w-4 h-4 text-teal-600"/> 數位房卡說明</h4>
+                                <p className="text-xs text-stone-500 leading-relaxed">
+                                    「數位房卡」是您專屬的資料備份圖片。請下載保存此圖片。在不同裝置登入時，只需上傳此房卡，即可一鍵還原您的民宿設定資料，無需重新輸入。
+                                </p>
+                            </div>
+
+                            <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-100">
+                                <h4 className="font-bold text-yellow-800 mb-1 flex items-center gap-2"><AlertTriangleIcon className="w-4 h-4 text-yellow-600"/> AI 生成圖片須知</h4>
+                                <p className="text-xs text-yellow-700 leading-relaxed">
+                                    本系統生成的配圖皆為 AI 根據文案情境演算之<strong>「情境示意圖」</strong>，並非您的民宿實景拍攝。
+                                    <br/><br/>
+                                    <strong>建議用途：</strong> 激發靈感、內部參考、或作為「意境圖」使用。
+                                    <br/>
+                                    <strong>發佈提醒：</strong> 若用於公開社群貼文，強烈建議您<strong>替換為真實拍攝的照片</strong>，或明確標註「AI 示意圖」，以免造成消費者對實際房型的誤解與客訴。
+                                </p>
+                            </div>
+                        </div>
+
+                        <Button onClick={onClose} className="w-full">我瞭解了</Button>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const WelcomeScreen = ({ onStartNew, onUploadCard, apiKey, setApiKey, handleVerifyKey, keyStatus, errorMsg, onShowInfo }) => {
+            const fileInputRef = useRef(null);
+            const handleFileChange = async (e) => { 
+                const file = e.target.files[0];
+                if (file) {
+                    try {
+                        const profile = await readKeyCard(file);
+                        onUploadCard(profile);
+                    } catch (err) { alert(err); }
+                }
+            }; 
+
+            return (
+            <div className="flex flex-col items-center w-full min-h-full p-6 bg-stone-50 animate-fade-in relative">
+                <button onClick={onShowInfo} className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-600 active:scale-95 transition-transform z-10">
+                    <InfoIcon className="w-6 h-6" />
+                </button>
+
+                <div className="w-full flex-1 flex flex-col items-center justify-center space-y-8 py-10">
+                    <div className="text-center space-y-2">
+                        <div className="w-48 mx-auto mb-4">
+                            <img src="https://i.postimg.cc/pXBKwVhV/透明底直.png" alt="Logo" className="w-full h-auto drop-shadow-xl" />
+                        </div>
+                        <h1 className="text-3xl font-extrabold text-stone-800 tracking-tight">民宿 Copilot</h1>
+                        <p className="text-stone-500 font-medium">Tony 老師指導 • 專業版 AI 助理</p>
+                    </div>
+
+                    <div className="w-full max-w-sm bg-white p-6 rounded-3xl border border-stone-100 shadow-xl space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-teal-700 font-bold text-sm uppercase tracking-wider">
+                                <KeyIcon className="w-4 h-4" />
+                                API Key 驗證
+                            </div>
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" className="text-xs text-stone-400 underline hover:text-teal-600 transition-colors">
+                                申請免費 Key
+                            </a>
+                        </div>
+                        <div className="flex gap-2">
+                            <input 
+                                type="password" 
+                                value={apiKey} 
+                                onChange={(e) => setApiKey(e.target.value.trim())} 
+                                placeholder="請輸入 Gemini API Key"
+                                className="flex-1 p-3 bg-stone-50 border border-stone-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-teal-500 transition-all" 
+                            />
+                            <button onClick={handleVerifyKey} className="bg-stone-900 text-white px-4 rounded-xl font-bold text-sm active:scale-95 transition-transform">
+                                {keyStatus === 'verifying' ? <Loader2Icon className="w-4 h-4 animate-spin"/> : "驗證"}
+                            </button>
+                        </div>
+                        {keyStatus === 'success' && <div className="flex items-center gap-1 text-emerald-600 text-xs font-bold bg-emerald-50 p-3 rounded-xl"><CheckIcon className="w-3 h-3"/> 連線成功</div>}
+                        {keyStatus === 'error' && (
+                            <div className="flex flex-col gap-1 text-red-500 text-xs font-bold bg-red-50 p-3 rounded-xl">
+                                <div className="flex items-center gap-1"><AlertCircleIcon className="w-3 h-3"/> 連線失敗</div>
+                                <div className="font-normal opacity-80 break-words">{errorMsg}</div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className={`w-full max-w-sm space-y-3 transition-opacity duration-300 ${keyStatus !== 'success' ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+                        <button onClick={onStartNew} className="w-full py-4 bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-2xl font-bold text-lg shadow-xl shadow-teal-200 active:scale-95 transition-all flex items-center justify-center gap-2">我是新用戶 <ArrowRightIcon className="w-5 h-5" /></button>
+                        <button onClick={() => fileInputRef.current.click()} className="w-full py-4 bg-white text-stone-600 border-2 border-stone-100 rounded-2xl font-bold text-lg active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-stone-50"><input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png" className="hidden" /><CreditCardIcon className="w-5 h-5 text-stone-400" />我有數位房卡</button>
+                    </div>
+                </div>
+                
+                <div className="text-center space-y-1 py-6 text-stone-300 text-[10px]">
+                    <p>Created by TONY 楊文澤顧問</p>
+                    <p className="mt-1">版權所有 © 2025 All Rights Reserved.</p>
+                </div>
+            </div>
+            );
+        };
+
+        const OnboardingWizard = ({ data, updateData, onFinish, apiKey, activeModel }) => {
+            const [step, setStep] = useState(1);
+            const [isAutoFilling, setIsAutoFilling] = useState(false);
+            const [cardUrl, setCardUrl] = useState(null);
+
+            const handleAutoFill = async () => {
+                if (!data.name || !data.location) return alert("請先輸入名稱與地點");
+                setIsAutoFilling(true);
+                try {
+                    const result = await autoFillProfile(apiKey, activeModel, data.name, data.location);
+                    if (Object.keys(result).length > 0) {
+                         const cleanResult = {};
+                         Object.keys(result).forEach(key => {
+                             if (result[key]) cleanResult[key] = result[key];
+                         });
+                         
+                        if (Object.keys(cleanResult).length > 0) {
+                            updateData(cleanResult);
+                            alert("AI 已填入搜尋到的真實資料！請檢查並補充未公開資訊。");
+                        } else {
+                            alert("AI 找不到此民宿的公開資料，請手動填寫。");
+                        }
+                    } else {
+                        alert("AI 找不到此民宿的公開資料，請手動填寫。");
+                    }
+                } catch (e) {
+                    alert("AI 連線錯誤，請稍後再試。");
+                }
+                setIsAutoFilling(false);
+            };
+
+            useEffect(() => {
+                if (step === 6) generateKeyCard(data).then(setCardUrl);
+            }, [step]);
+
+            const nextStep = () => setStep(s => s + 1);
+            const prevStep = () => setStep(s => s - 1);
+
+            return (
+                <div className="min-h-[100dvh] bg-stone-50 p-6 flex flex-col pt-safe pb-safe overflow-y-auto">
+                    <div className="flex-1 space-y-8 animate-in slide-in-from-right duration-300">
+                        <div className="space-y-1">
+                            <h2 className="text-2xl font-bold text-stone-800">
+                                {step === 1 ? "基本資料" : step === 2 ? "營運資訊" : step === 3 ? "品牌定位" : step === 4 ? "特色與故事" : step === 5 ? "語氣設定" : "建檔完成"}
+                            </h2>
+                            <p className="text-stone-500 text-sm font-medium">步驟 {step} / 6</p>
+                            <div className="w-full bg-stone-200 h-1.5 rounded-full mt-4 overflow-hidden">
+                                <div className="bg-teal-500 h-full transition-all duration-500" style={{ width: `${(step / 6) * 100}%` }}></div>
+                            </div>
+                        </div>
+
+                        {step === 1 && (
+                            <div className="space-y-4">
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">民宿名稱</label><input type="text" value={data.name || ''} onChange={e => updateData({name: e.target.value})} className="w-full p-4 bg-white border border-stone-200 rounded-2xl text-lg outline-none focus:border-teal-500 transition-colors" placeholder="例如：山裡的日子" /></div>
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">所在縣市</label><div className="relative"><select value={data.location || ''} onChange={e => updateData({location: e.target.value})} className="w-full p-4 bg-white border border-stone-200 rounded-2xl text-lg appearance-none outline-none focus:border-teal-500 transition-colors"><option value="" disabled>請選擇</option>{TAIWAN_LOCATIONS.map(l => <option key={l} value={l}>{l}</option>)}</select><ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 w-5 h-5 pointer-events-none" /></div></div>
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">詳細地址</label><input type="text" value={data.address || ''} onChange={e => updateData({address: e.target.value})} className="w-full p-4 bg-white border border-stone-200 rounded-2xl text-lg outline-none focus:border-teal-500 transition-colors" placeholder="請輸入完整地址" /></div>
+                                <button onClick={handleAutoFill} disabled={isAutoFilling} className="w-full py-3 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border border-indigo-100 active:scale-95 transition-all mt-2">{isAutoFilling ? <Loader2Icon className="animate-spin w-4 h-4"/> : <SparklesIcon className="w-4 h-4"/>} AI 自動搜尋並填寫詳細資料</button>
+                            </div>
+                        )}
+                        {step === 2 && (
+                            <div className="space-y-4">
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">入住時間</label><input type="text" value={data.checkIn || ''} onChange={e => updateData({checkIn: e.target.value})} placeholder="15:00" className="w-full p-3 bg-white border border-stone-200 rounded-xl text-center font-medium" /></div>
+                                    <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">退房時間</label><input type="text" value={data.checkOut || ''} onChange={e => updateData({checkOut: e.target.value})} placeholder="11:00" className="w-full p-3 bg-white border border-stone-200 rounded-xl text-center font-medium" /></div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">房間數</label><input type="text" value={data.rooms || ''} onChange={e => updateData({rooms: e.target.value})} placeholder="ex: 5間" className="w-full p-3 bg-white border border-stone-200 rounded-xl" /></div>
+                                    <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">容納人數</label><input type="text" value={data.capacity || ''} onChange={e => updateData({capacity: e.target.value})} placeholder="ex: 20人" className="w-full p-3 bg-white border border-stone-200 rounded-xl" /></div>
+                                </div>
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">停車資訊</label><input type="text" value={data.parking || ''} onChange={e => updateData({parking: e.target.value})} placeholder="例如：門口可停2台" className="w-full p-3 bg-white border border-stone-200 rounded-xl" /></div>
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">訂房方式</label><input type="text" value={data.bookingMethods || ''} onChange={e => updateData({bookingMethods: e.target.value})} placeholder="例如：Line, Booking.com" className="w-full p-3 bg-white border border-stone-200 rounded-xl" /></div>
+                            </div>
+                        )}
+                        {step === 3 && (
+                            <div className="space-y-4">
+                                <label className="text-xs font-bold text-stone-500 ml-1">一句話定位 (Slogan)</label>
+                                <textarea value={data.oneLiner || ''} onChange={e => updateData({oneLiner: e.target.value})} placeholder="例如：阿里山腳下最溫暖的家，讓您找回童年的記憶..." className="w-full p-4 border border-stone-200 rounded-2xl h-40 text-lg leading-relaxed shadow-sm outline-none focus:border-teal-500" />
+                            </div>
+                        )}
+                        {step === 4 && (
+                            <div className="space-y-4">
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">民宿故事 (Story)</label><textarea value={data.story || ''} onChange={e => updateData({story: e.target.value})} placeholder="描述您的經營理念、老屋歷史..." className="w-full p-3 border border-stone-200 rounded-xl h-32 text-sm" /></div>
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">特色設施 (Features)</label><textarea value={data.features || ''} onChange={e => updateData({features: e.target.value})} placeholder="例如：親子友善、寵物友善、烤肉區..." className="w-full p-3 border border-stone-200 rounded-xl h-24 text-sm" /></div>
+                                <div><label className="text-xs font-bold text-stone-500 mb-1.5 block ml-1">周邊景點 (Nearby)</label><input type="text" value={data.nearby || ''} onChange={e => updateData({nearby: e.target.value})} placeholder="例如：羅東夜市、梅花湖" className="w-full p-3 bg-white border border-stone-200 rounded-xl" /></div>
+                            </div>
+                        )}
+                        {step === 5 && (
+                            <div className="space-y-6">
+                                <label className="text-xs font-bold text-stone-500 ml-1">AI 小編語氣設定</label>
+                                <div className="flex flex-wrap gap-3">{["溫馨親切", "專業俐落", "幽默風趣", "文青感性", "熱情活潑"].map(t => (<button key={t} onClick={() => updateData({tone: t})} className={`px-5 py-3 border rounded-xl text-sm font-bold transition-all ${data.tone === t ? 'bg-teal-600 text-white border-teal-600 shadow-md transform scale-105' : 'bg-white text-stone-600 border-stone-200'}`}>{t}</button>))}</div>
+                                <div className="bg-stone-50 p-4 rounded-xl border border-stone-200"><p className="text-xs text-stone-500 mb-2">當前設定預覽：</p><p className="text-sm font-medium text-stone-800">"{data.name}" 是一間位於 {data.location} 的{data.tone || "溫馨"}民宿...</p></div>
+                            </div>
+                        )}
+                        {step === 6 && (
+                            <div className="text-center space-y-8 animate-in zoom-in duration-500">
+                                <div><h3 className="text-2xl font-bold text-stone-800 mb-2">建檔完成！</h3><p className="text-stone-500 text-sm">這是您的專屬數位房卡，請長按保存。</p></div>
+                                {cardUrl ? <div className="p-2 border-2 border-dashed border-teal-200 rounded-2xl bg-teal-50 shadow-sm mx-auto max-w-sm"><img src={cardUrl} alt="Digital Key Card" className="w-full rounded-xl shadow-sm" /></div> : <Loader2Icon className="animate-spin w-10 h-10 text-teal-600 mx-auto"/>}
+                                {cardUrl && <button onClick={() => downloadImageFile(cardUrl, 'my-bnb-card.png')} className="flex items-center justify-center gap-2 text-sm text-teal-600 font-bold bg-teal-50 py-2 px-4 rounded-lg mx-auto hover:bg-teal-100"><DownloadIcon className="w-4 h-4" /> 下載房卡備份</button>}
+                            </div>
+                        )}
+                    </div>
+                    <div className="mt-8 flex gap-3 pb-8">
+                        {step > 1 && step < 6 && <Button variant="secondary" onClick={prevStep}>上一步</Button>}
+                        <Button onClick={step === 6 ? onFinish : nextStep} disabled={step === 1 && (!data.name || !data.location)}>{step === 6 ? "進入儀表板" : "下一步"}</Button>
+                    </div>
+                </div>
+            );
+        };
+
+        const TaskModal = ({ task, onClose, profile, apiKey, activeModel }) => {
+            const [step, setStep] = useState(1);
+            const [loading, setLoading] = useState(false);
+            const [result, setResult] = useState(null);
+            const [generatedImageUrl, setGeneratedImageUrl] = useState(null);
+            const [generatedAttractionImages, setGeneratedAttractionImages] = useState({});
+            const [selectedPlatform, setSelectedPlatform] = useState('facebook');
+            const [uploadedImage, setUploadedImage] = useState(null);
+            const [postScenarios, setPostScenarios] = useState([]);
+            const [replyMode, setReplyMode] = useState('image'); 
+            const [replyText, setReplyText] = useState('');
+            const [filters, setFilters] = useState({ brightness: 1, contrast: 1, saturate: 1, sepia: 0, hue_rotate: 0 });
+            const [selectedStoryLang, setSelectedStoryLang] = useState('zh');
+            const [selectedFaqLang, setSelectedFaqLang] = useState('zh');
+            const [selectedAttractionLang, setSelectedAttractionLang] = useState('zh');
+
+            useEffect(() => {
+                document.body.classList.add('modal-open');
+                return () => document.body.classList.remove('modal-open');
+            }, []);
+
+            useEffect(() => {
+                if (task.id === 'post') generatePostTopics(apiKey, activeModel, profile).then(setPostScenarios);
+            }, [task.id]);
+
+            const handleGenerate = async (scenario = null) => {
+                setLoading(true);
+                try {
+                    let imgData = null;
+                    if (uploadedImage) imgData = await urlToBase64(uploadedImage);
+                    
+                    let inputs = {};
+                    if(task.id === 'reply') inputs = { replyText, replyMode };
+                    if(task.id === 'marketing') inputs = { target: 'General' };
+                    if(task.id === 'photo-coach') inputs = {}; 
+                    
+                    if (task.id === 'photo-fix' && uploadedImage) {
+                        const suggestedFilters = await generatePhotoFilters(apiKey, uploadedImage);
+                        setResult(suggestedFilters);
+                        setFilters(suggestedFilters);
+                        setStep(2);
+                        setLoading(false);
+                        return;
+                    }
+
+                    const content = await generateContentWithGemini(apiKey, activeModel, profile, inputs, task, scenario?.title || "日常", imgData);
+                    setResult(content);
+                    
+                    if (task.id === 'post' && content.imagePrompt) {
+                        const img = await callImagenAPI(apiKey, content.imagePrompt);
+                        setGeneratedImageUrl(img);
+                    }
+                    if (task.id === 'attractions' && content.attractions) {
+                        const newImages = {};
+                        await Promise.all(content.attractions.map(async (item, idx) => {
+                            if (item.imagePrompt) {
+                                const img = await callImagenAPI(apiKey, item.imagePrompt);
+                                if (img) newImages[idx] = img;
+                            }
+                        }));
+                        setGeneratedAttractionImages(newImages);
+                    }
+                    
+                    setStep(2);
+                } catch (e) { alert("操作失敗: " + e.message); } finally { setLoading(false); }
+            };
+
+            const handleGenerateSimulation = async () => {
+                if (!result?.improved_image_prompt) return;
+                setLoading(true);
+                try {
+                    const img = await callImagenAPI(apiKey, result.improved_image_prompt);
+                    setGeneratedImageUrl(img);
+                } catch (e) {
+                    alert("模擬圖生成失敗");
+                }
+                setLoading(false);
+            };
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files[0];
+                if(file) setUploadedImage(URL.createObjectURL(file));
+            };
+
+            const renderPostResult = () => (
+                <div className="space-y-6 animate-fade-in pb-10">
+                    <div>
+                        <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide -mx-1 px-1">
+                            {SOCIAL_PLATFORMS.map(p => (
+                                <button key={p.id} onClick={() => setSelectedPlatform(p.id)} className={`flex items-center gap-1.5 px-4 py-2 rounded-full border text-sm font-bold whitespace-nowrap transition-all shadow-sm ${selectedPlatform === p.id ? `${p.bg} ${p.border} ${p.color} ring-2 ring-offset-1 ring-white` : 'bg-white border-stone-200 text-stone-500'}`}>{p.icon} {p.name}</button>
+                            ))}
+                        </div>
+                        {generatedImageUrl && (
+                            <div className="relative mb-4 group rounded-2xl overflow-hidden shadow-md bg-stone-100 aspect-video">
+                                <img src={generatedImageUrl} className="w-full h-full object-cover" />
+                                <div className="absolute top-3 left-3 bg-black/70 text-white text-xs px-3 py-1 rounded-full backdrop-blur-sm">AI 重繪示意 (非原圖)</div>
+                                <button onClick={() => downloadImageFile(generatedImageUrl, 'ai-post-image.png')} className="absolute bottom-3 right-3 bg-black/70 text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1 backdrop-blur-sm active:scale-95"><DownloadIcon className="w-3 h-3"/> 下載</button>
+                            </div>
+                        )}
+                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-xl flex items-start gap-2 mt-2">
+                            <AlertCircleIcon className="w-4 h-4 text-yellow-600 flex-shrink-0 mt-0.5" />
+                            <p className="text-xs text-yellow-700 leading-relaxed font-medium">
+                                注意：此配圖為 AI 根據文案情境生成的「示意圖」，並非民宿實景拍攝。請在發佈時自行替換為真實照片，以免造成誤會。
+                            </p>
+                        </div>
+                    </div>
+                    <div className="bg-white border border-stone-100 rounded-2xl p-4 shadow-sm relative"><textarea readOnly value={result?.[selectedPlatform] || ""} className="w-full h-64 text-sm text-stone-700 leading-relaxed outline-none resize-none bg-transparent" /><button onClick={() => copyToClipboard(result?.[selectedPlatform] || "")} className="absolute bottom-2 right-2 p-2 bg-stone-100 rounded-full text-stone-500 hover:bg-teal-100 hover:text-teal-600"><CopyIcon className="w-4 h-4" /></button></div>
+                    <Button onClick={() => printToPdf(result?.[selectedPlatform], 'Post Content')} variant="secondary">存為 PDF</Button>
+                </div>
+            );
+            
+            const renderMarketingResult = () => (
+                <div className="space-y-4 animate-fade-in pb-10">
+                    {result?.ideas?.map((idea, idx) => (
+                        <div key={idx} className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+                            <h4 className="font-bold text-teal-800 text-lg mb-2">{idx+1}. {idea.title}</h4>
+                            <div className="flex gap-2 mb-3">
+                                <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-lg font-bold">{idea.target}</span>
+                                <span className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-lg font-bold">策略：{idea.concept}</span>
+                            </div>
+                            <p className="text-sm text-stone-600 leading-relaxed mb-4 font-bold">"{idea.slogan}"</p>
+                            
+                            <div className="bg-stone-50 p-3 rounded-xl mb-3">
+                                <p className="text-xs font-bold text-stone-500 mb-2">執行步驟：</p>
+                                <ul className="text-sm text-stone-600 list-disc list-inside space-y-1">
+                                    {idea.steps?.map((step, sIdx) => <li key={sIdx}>{step}</li>)}
+                                </ul>
+                            </div>
+                            <button 
+                                onClick={() => {
+                                    const detailedPrompt = `
+Role: 資深旅宿行銷顧問 (台灣市場專精)
+Context: 我是一間位於台灣的民宿主人。
+Task: 請根據以下已核准的行銷創意概念，撰寫一份完整的「行銷執行企劃書」。
+
+【創意基礎資訊】
+活動名稱: ${idea.title}
+目標客群: ${idea.target}
+核心策略: ${idea.concept}
+執行步驟: ${idea.steps?.join('、')}
+Slogan: ${idea.slogan}
+
+【請產出以下內容 (繁體中文)】
+1. 執行時程表 (以4週為規劃)
+2. 預算分配建議 (低成本高成效策略)
+3. 社群貼文文案範例 x 3 篇 (FB/IG，包含 Hashtag)
+4. 預期成效指標 (KPIs)
+5. 潛在風險與備案
+
+請以專業、條理分明的格式輸出。`.trim();
+                                    copyToClipboard(detailedPrompt);
+                                }} 
+                                className="w-full py-2 bg-purple-50 text-purple-700 rounded-lg text-xs font-bold flex items-center justify-center gap-1 hover:bg-purple-100 transition-colors"
+                            >
+                                <ScrollTextIcon className="w-3 h-3"/> 複製完整企劃書提示詞 (可貼至 ChatGPT/Gemini)
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            );
+            
+            const renderStoryResult = () => (
+                <div className="space-y-6 animate-fade-in pb-10">
+                    <div className="flex gap-2 bg-stone-100 p-1 rounded-xl">
+                        {['zh', 'en', 'jp', 'kr'].map(lang => (
+                            <button 
+                                key={lang} 
+                                onClick={() => setSelectedStoryLang(lang)} 
+                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${selectedStoryLang === lang ? 'bg-white shadow text-teal-700' : 'text-stone-500'}`}
+                            >
+                                {{zh: '中文', en: 'English', jp: '日本語', kr: '한국어'}[lang]}
+                            </button>
+                        ))}
+                    </div>
+                    
+                    <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm relative">
+                        <div className="absolute top-3 right-3 flex gap-2">
+                            <button onClick={() => speak(result?.[selectedStoryLang], selectedStoryLang)} className="p-2 bg-teal-50 text-teal-600 rounded-full hover:bg-teal-100"><Volume2Icon className="w-4 h-4"/></button>
+                            <button onClick={() => copyToClipboard(result?.[selectedStoryLang])} className="p-2 bg-stone-100 text-stone-500 rounded-full hover:bg-stone-200"><CopyIcon className="w-4 h-4"/></button>
+                        </div>
+                        <h4 className="font-bold text-lg text-stone-800 mb-3">{profile.name} 品牌故事</h4>
+                        <p className="text-sm text-stone-600 leading-loose whitespace-pre-wrap">{result?.[selectedStoryLang]}</p>
+                    </div>
+                </div>
+            );
+
+            const renderTranslatorResult = () => (
+                <div className="space-y-6 animate-fade-in pb-10">
+                    <div className="flex gap-2 bg-stone-100 p-1 rounded-xl overflow-x-auto">
+                        {['zh', 'en', 'jp', 'kr'].map(lang => (
+                            <button 
+                                key={lang} 
+                                onClick={() => setSelectedStoryLang(lang)} 
+                                className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${selectedStoryLang === lang ? 'bg-white shadow text-teal-700' : 'text-stone-500'}`}
+                            >
+                                {{zh: '中文', en: 'English', jp: '日本語', kr: '한국어'}[lang]}
+                            </button>
+                        ))}
+                    </div>
+                    
+                    <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm relative min-h-[200px]">
+                        <div className="absolute top-3 right-3 flex gap-2">
+                            <button onClick={() => speak(result?.[selectedStoryLang], selectedStoryLang)} className="p-2 bg-teal-50 text-teal-600 rounded-full hover:bg-teal-100"><Volume2Icon className="w-4 h-4"/></button>
+                            <button onClick={() => copyToClipboard(result?.[selectedStoryLang])} className="p-2 bg-stone-100 text-stone-500 rounded-full hover:bg-stone-200"><CopyIcon className="w-4 h-4"/></button>
+                        </div>
+                        <h4 className="font-bold text-lg text-stone-800 mb-3">翻譯結果</h4>
+                        <p className="text-sm text-stone-600 leading-loose whitespace-pre-wrap">{result?.[selectedStoryLang] || "翻譯中..."}</p>
+                    </div>
+                </div>
+            );
+            
+            const renderFaqResult = () => (
+                <div className="space-y-6 animate-fade-in pb-10">
+                    <div className="flex gap-2 bg-stone-100 p-1 rounded-xl overflow-x-auto">
+                        {['zh', 'en', 'jp', 'kr'].map(lang => (
+                            <button 
+                                key={lang} 
+                                onClick={() => setSelectedFaqLang(lang)} 
+                                className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${selectedFaqLang === lang ? 'bg-white shadow text-teal-700' : 'text-stone-500'}`}
+                            >
+                                {{zh: '中文', en: 'English', jp: '日本語', kr: '한국어'}[lang]}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="space-y-3">
+                        {result?.faqs?.map((faq, idx) => (
+                            <div key={idx} className="bg-white border border-stone-200 rounded-xl p-4 shadow-sm">
+                                <div className="font-bold text-stone-800 text-sm mb-2 flex items-start gap-2">
+                                    <span className="bg-teal-100 text-teal-700 w-5 h-5 rounded-full flex items-center justify-center text-xs flex-shrink-0 mt-0.5">Q</span>
+                                    {faq.q[selectedFaqLang]}
+                                </div>
+                                <div className="text-stone-600 text-sm pl-7 relative">
+                                    {faq.a[selectedFaqLang]}
+                                    <button onClick={() => speak(faq.a[selectedFaqLang], selectedFaqLang)} className="absolute right-0 bottom-0 p-1.5 text-teal-600 hover:bg-teal-50 rounded-full"><Volume2Icon className="w-4 h-4"/></button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const renderAttractionsResult = () => (
+                <div className="space-y-6 animate-fade-in pb-10">
+                    <div className="flex gap-2 bg-stone-100 p-1 rounded-xl overflow-x-auto">
+                        {['zh', 'en', 'jp', 'kr'].map(lang => (
+                            <button 
+                                key={lang} 
+                                onClick={() => setSelectedAttractionLang(lang)} 
+                                className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${selectedAttractionLang === lang ? 'bg-white shadow text-teal-700' : 'text-stone-500'}`}
+                            >
+                                {{zh: '中文', en: 'English', jp: '日本語', kr: '한국어'}[lang]}
+                            </button>
+                        ))}
+                    </div>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {result?.attractions?.map((spot, idx) => (
+                            <div key={idx} className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+                                {/* Image Section */}
+                                <div className="w-full aspect-video bg-stone-100 relative">
+                                    {generatedAttractionImages[idx] ? (
+                                        <img src={generatedAttractionImages[idx]} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center text-stone-300">
+                                            <Loader2Icon className="w-6 h-6 animate-spin" />
+                                        </div>
+                                    )}
+                                    <div className="absolute top-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full backdrop-blur-sm">AI 示意圖</div>
+                                </div>
+                                
+                                <div className="p-4 flex-1 flex flex-col">
+                                    <h4 className="font-bold text-teal-800 text-base mb-2 flex items-center gap-1.5">
+                                        <MapPinIcon className="w-4 h-4 flex-shrink-0" /> {spot.name[selectedAttractionLang]}
+                                    </h4>
+                                    <div className="text-stone-600 text-xs leading-relaxed flex-1">
+                                        {spot.desc[selectedAttractionLang]}
+                                    </div>
+                                    <div className="mt-3 flex justify-end">
+                                            <button onClick={() => speak(spot.desc[selectedAttractionLang], selectedAttractionLang)} className="p-2 text-teal-600 hover:bg-teal-50 rounded-full"><Volume2Icon className="w-4 h-4"/></button>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const renderPhotoFixResult = () => (
+                <div className="space-y-6 animate-fade-in pb-10">
+                    <div className="bg-stone-900 rounded-2xl overflow-hidden shadow-xl relative group">
+                        <img 
+                            src={uploadedImage} 
+                            className="w-full h-auto object-contain transition-all duration-300"
+                            style={{ 
+                                filter: `brightness(${filters.brightness}) contrast(${filters.contrast}) saturate(${filters.saturate}) sepia(${filters.sepia}) hue-rotate(${filters.hue_rotate}deg)` 
+                            }} 
+                        />
+                        <div className="absolute top-4 left-4 bg-black/60 text-white text-xs px-3 py-1.5 rounded-full backdrop-blur-md flex items-center gap-2">
+                            <SparklesIcon className="w-3 h-3 text-yellow-400"/> 
+                            {result?.advice || "AI 智慧調色中"}
+                        </div>
+                    </div>
+
+                    <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm space-y-5">
+                        <div className="flex justify-between items-center"><h4 className="font-bold text-stone-800 text-sm">AI 專家調色參數</h4><button onClick={() => setFilters({brightness:1, contrast:1, saturate:1, sepia:0, hue_rotate:0})} className="text-xs text-stone-400 underline">重置</button></div>
+                        
+                        <div className="space-y-4">
+                            {[
+                                { key: 'brightness', label: '亮度 (Exposure)', min: 0.5, max: 1.5, step: 0.05 },
+                                { key: 'contrast', label: '對比 (Contrast)', min: 0.5, max: 1.5, step: 0.05 },
+                                { key: 'saturate', label: '鮮豔 (Vibrance)', min: 0, max: 2, step: 0.1 },
+                                { key: 'sepia', label: '暖色 (Warmth)', min: 0, max: 0.5, step: 0.05 },
+                                { key: 'hue_rotate', label: '色相 (Tint)', min: -20, max: 20, step: 1 }
+                            ].map(setting => (
+                                <div key={setting.key} className="space-y-1">
+                                    <div className="flex justify-between text-xs text-stone-500 font-medium">
+                                        <span>{setting.label}</span>
+                                        <span>{setting.key === 'hue_rotate' ? filters[setting.key] + '°' : Math.round(filters[setting.key] * 100) + '%'}</span>
+                                    </div>
+                                    <input 
+                                        type="range" 
+                                        min={setting.min} max={setting.max} step={setting.step} 
+                                        value={filters[setting.key]} 
+                                        onChange={(e) => setFilters({...filters, [setting.key]: parseFloat(e.target.value)})}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <Button onClick={() => downloadFilteredImage(uploadedImage, filters)}>下載高畫質修復照片 (HQ)</Button>
+                </div>
+            );
+
+            const renderPhotoCoachResult = () => (
+                <div className="space-y-6 animate-fade-in pb-10">
+                    <div className="relative mb-4 group rounded-2xl overflow-hidden shadow-md bg-stone-100 aspect-video">
+                        <img src={generatedImageUrl || uploadedImage} className="w-full h-full object-contain bg-black/5" />
+                        <div className="absolute top-3 left-3 bg-teal-600 text-white text-xs font-bold px-3 py-1 rounded-full backdrop-blur-sm shadow-sm flex items-center gap-1">
+                            {generatedImageUrl ? "✨ AI 改善模擬" : <React.Fragment><CheckIcon className="w-3 h-3"/> AI 評分: {result?.score || 80}</React.Fragment>}
+                        </div>
+                        {generatedImageUrl && (
+                            <button onClick={() => downloadImageFile(generatedImageUrl, 'ai-simulation.png')} className="absolute bottom-3 right-3 bg-black/70 text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1 backdrop-blur-sm active:scale-95"><DownloadIcon className="w-3 h-3"/> 下載</button>
+                        )}
+                    </div>
+                    
+                    {generatedImageUrl && (
+                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-xl flex items-start gap-2 mb-4">
+                             <AlertCircleIcon className="w-4 h-4 text-yellow-600 flex-shrink-0 mt-0.5" />
+                             <p className="text-xs text-yellow-700 leading-relaxed font-medium">
+                                 注意：此為 AI 根據建議生成的模擬圖，僅供拍攝參考，非現場實景。
+                             </p>
+                        </div>
+                    )}
+                    
+                    <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm space-y-4">
+                        <div className="flex items-start gap-3">
+                            <div className="bg-blue-100 p-2 rounded-lg text-blue-600"><CameraIcon className="w-5 h-5"/></div>
+                            <div>
+                                <h4 className="font-bold text-stone-800 text-sm">構圖建議</h4>
+                                <p className="text-xs text-stone-600 mt-1 leading-relaxed">{result?.composition_advice}</p>
+                            </div>
+                        </div>
+                        <div className="w-full h-px bg-stone-100"></div>
+                        <div className="flex items-start gap-3">
+                            <div className="bg-yellow-100 p-2 rounded-lg text-yellow-600"><LightbulbIcon className="w-5 h-5"/></div>
+                            <div>
+                                <h4 className="font-bold text-stone-800 text-sm">光線優化</h4>
+                                <p className="text-xs text-stone-600 mt-1 leading-relaxed">{result?.lighting_advice}</p>
+                            </div>
+                        </div>
+                        <div className="w-full h-px bg-stone-100"></div>
+                        <div className="flex items-start gap-3">
+                            <div className="bg-pink-100 p-2 rounded-lg text-pink-600"><HomeIcon className="w-5 h-5"/></div>
+                            <div>
+                                <h4 className="font-bold text-stone-800 text-sm">軟裝擺設</h4>
+                                <p className="text-xs text-stone-600 mt-1 leading-relaxed">{result?.staging_advice}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {!generatedImageUrl && (
+                        <Button onClick={handleGenerateSimulation} className="bg-gradient-to-r from-purple-600 to-pink-600 shadow-purple-200">
+                           ✨ 生成改善模擬圖 (預覽)
+                        </Button>
+                    )}
+
+                    <div className="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100 rounded-2xl p-5 shadow-sm mt-4">
+                        <h4 className="font-bold text-teal-800 text-sm mb-2 flex items-center gap-2"><StarIcon className="w-4 h-4 fill-teal-600"/> 專家一點通 (Pro Tip)</h4>
+                        <p className="text-sm text-teal-700 font-medium leading-relaxed">
+                            {result?.pro_tip}
+                        </p>
+                    </div>
+                </div>
+            );
+
+            // --- MAIN RENDER ---
+            const renderContent = () => {
+                if (loading) {
+                    return (
+                        <div className="flex flex-col items-center justify-center h-64 space-y-6">
+                            <div className="relative"><div className="w-16 h-16 border-4 border-teal-100 border-t-teal-500 rounded-full animate-spin"></div><SparklesIcon className="w-6 h-6 text-teal-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" /></div>
+                            <p className="text-stone-500 font-medium animate-pulse text-sm">AI 正在發揮創意...</p>
+                        </div>
+                    );
+                }
+
+                if (step === 1) {
+                    if (task.id === 'photo-fix') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                               <div className="text-center py-6">
+                                   <CameraIcon className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+                                   <p className="text-stone-600 font-bold mb-2">AI 專家級調色</p>
+                                   <p className="text-stone-500 text-xs px-4">上傳原始照片，AI 將自動診斷光線與色溫，並提供「Airbnb Plus」等級的畫質優化參數。</p>
+                               </div>
+                               <div className="border-2 border-dashed border-stone-300 rounded-2xl p-8 text-center relative bg-white hover:bg-stone-50 transition-colors"><input type="file" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />{uploadedImage ? <img src={uploadedImage} className="max-h-48 mx-auto rounded-lg shadow-sm object-contain" /> : <div className="text-stone-400 py-4"><UploadIcon className="w-10 h-10 mx-auto mb-2 text-stone-300"/>點擊上傳照片</div>}</div>
+                               <Button onClick={() => handleGenerate()} disabled={!uploadedImage}>開始優化</Button>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'post') {
+                        return (
+                           <div className="space-y-4 pb-20">
+                               <p className="text-sm text-stone-500 font-medium">選擇今日靈感，AI 將自動為您生成 6 大社群平台文案與配圖：</p>
+                               <div className="grid grid-cols-1 gap-3">{postScenarios.length > 0 ? postScenarios.map(s => (<button key={s.id} onClick={() => handleGenerate(s)} className="p-4 bg-white border border-stone-100 rounded-2xl shadow-sm hover:border-teal-500 hover:shadow-md transition-all text-left group active:scale-98"><div className="font-bold text-stone-800 group-hover:text-teal-700 flex justify-between items-center text-base">{s.title}<ChevronRightIcon className="w-4 h-4 text-stone-300 group-hover:text-teal-500" /></div><div className="text-xs text-stone-400 mt-1 line-clamp-1">{s.promptHint}</div></button>)) : <div className="text-center py-10 text-stone-400 text-sm">正在連線讀取靈感...</div>}</div>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'reply') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                               <div className="flex bg-stone-100 p-1 rounded-xl"><button onClick={() => setReplyMode('image')} className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${replyMode === 'image' ? 'bg-white shadow text-teal-700' : 'text-stone-500'}`}>📸 上傳截圖</button><button onClick={() => setReplyMode('text')} className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${replyMode === 'text' ? 'bg-white shadow text-teal-700' : 'text-stone-500'}`}>✍️ 輸入文字</button></div>
+                               {replyMode === 'image' ? (
+                                   <div className="border-2 border-dashed border-stone-300 rounded-2xl p-8 text-center relative bg-white hover:bg-stone-50 transition-colors"><input type="file" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />{uploadedImage ? <img src={uploadedImage} className="max-h-32 mx-auto rounded-lg shadow-sm" /> : <div className="text-stone-400 py-4"><CameraIcon className="w-10 h-10 mx-auto mb-2 text-stone-300"/>點擊上傳評論截圖</div>}</div>
+                               ) : (
+                                   <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="請貼上客人的評論內容..." className="w-full h-40 p-4 bg-white border border-stone-200 rounded-2xl outline-none focus:border-teal-500" />
+                               )}
+                               <Button onClick={() => handleGenerate()}>開始回覆</Button>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'photo-coach') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                               <div className="text-center py-6">
+                                   <CameraIcon className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+                                   <p className="text-stone-600 font-bold mb-2">AI 攝影顧問</p>
+                                   <p className="text-stone-500 text-xs px-4">上傳您的房間照片，AI 將以專業攝影師角度，提供構圖、光線與擺設的具體改進建議。</p>
+                               </div>
+                               <div className="border-2 border-dashed border-stone-300 rounded-2xl p-8 text-center relative bg-white hover:bg-stone-50 transition-colors"><input type="file" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />{uploadedImage ? <img src={uploadedImage} className="max-h-48 mx-auto rounded-lg shadow-sm object-contain" /> : <div className="text-stone-400 py-4"><UploadIcon className="w-10 h-10 mx-auto mb-2 text-stone-300"/>點擊上傳照片</div>}</div>
+                               <Button onClick={() => handleGenerate()} disabled={!uploadedImage}>開始分析</Button>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'marketing') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                               <div className="text-center py-6"><LightbulbIcon className="w-12 h-12 text-yellow-500 mx-auto mb-4 animate-bounce" /><p className="text-stone-600">AI 將根據您的民宿特色與當前季節，<br/>為您發想 3 個創意行銷提案。</p></div>
+                               <Button onClick={() => handleGenerate()}>開始發想</Button>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'story') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                                   <div className="text-center py-6"><BookOpenIcon className="w-12 h-12 text-teal-500 mx-auto mb-4" /><p className="text-stone-600">AI 將搜尋您民宿的網路評價與特色，<br/>重新撰寫感動人心的多語言品牌故事。</p></div>
+                               <Button onClick={() => handleGenerate()}>開始生成</Button>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'translator') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                               <div className="text-center py-6">
+                                   <LanguagesIcon className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+                                   <p className="text-stone-600 font-bold mb-2">多國語言翻譯</p>
+                                   <p className="text-stone-500 text-xs px-4">拍下菜單、公告或任何文字，AI 自動辨識並翻譯成多國語言，服務國際旅客。</p>
+                               </div>
+                               <div className="border-2 border-dashed border-stone-300 rounded-2xl p-8 text-center relative bg-white hover:bg-stone-50 transition-colors"><input type="file" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />{uploadedImage ? <img src={uploadedImage} className="max-h-48 mx-auto rounded-lg shadow-sm object-contain" /> : <div className="text-stone-400 py-4"><UploadIcon className="w-10 h-10 mx-auto mb-2 text-stone-300"/>上傳菜單或公告</div>}</div>
+                               <Button onClick={() => handleGenerate()} disabled={!uploadedImage}>開始翻譯</Button>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'faq') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                                   <div className="text-center py-6"><FileQuestionIcon className="w-12 h-12 text-blue-500 mx-auto mb-4" /><p className="text-stone-600">AI 將搜尋網路常見問題並結合您的資料，<br/>生成多國語言的自動應答集。</p></div>
+                               <Button onClick={() => handleGenerate()}>生成問答集</Button>
+                           </div>
+                        );
+                    }
+                    if (task.id === 'attractions') {
+                        return (
+                           <div className="space-y-6 pb-20">
+                                   <div className="text-center py-6"><MapIcon className="w-12 h-12 text-green-500 mx-auto mb-4" /><p className="text-stone-600">AI 將根據您的地址搜尋周邊景點，<br/>並自動繪製景點示意圖。</p></div>
+                               <Button onClick={() => handleGenerate()}>開始搜尋景點</Button>
+                           </div>
+                        );
+                    }
+                    // Default fallback
+                    return <div className="space-y-6"><Button onClick={() => handleGenerate()}>開始生成</Button></div>;
+                }
+
+                // STEP 2: Show Results
+                if (task.id === 'photo-fix') return renderPhotoFixResult();
+                if (task.id === 'photo-coach') return renderPhotoCoachResult();
+                if (task.id === 'post') return renderPostResult();
+                if (task.id === 'marketing') return renderMarketingResult();
+                if (task.id === 'story') return renderStoryResult();
+                if (task.id === 'translator') return renderTranslatorResult();
+                if (task.id === 'faq') return renderFaqResult();
+                if (task.id === 'attractions') return renderAttractionsResult();
+                
+                // Fallback result (reply)
+                return (
+                    <div className="space-y-6 pb-20">
+                       {task.id === 'reply' && <div className="bg-white border border-stone-100 rounded-2xl p-4 shadow-sm relative"><textarea readOnly value={result?.reply} className="w-full h-64 text-sm text-stone-700 leading-relaxed outline-none resize-none bg-transparent" /><button onClick={() => copyToClipboard(result?.reply)} className="absolute bottom-2 right-2 p-2 bg-stone-100 rounded-full text-stone-500 hover:bg-teal-100 hover:text-teal-600"><CopyIcon className="w-4 h-4 text-stone-500"/></button></div>}
+                    </div>
+                );
+            };
+
+            return (
+                <div className="fixed inset-0 z-50 flex flex-col bg-white animate-slide-up">
+                    {/* Header - Fixed Top */}
+                    <div className="flex-none p-5 border-b border-stone-100 flex justify-between items-center bg-white pt-safe">
+                        <h3 className="font-bold text-lg flex items-center gap-2 text-stone-800">{task.icon} {task.title}</h3>
+                        <button onClick={onClose} className="p-2 -mr-2 active:bg-stone-100 rounded-full"><XIcon className="w-6 h-6 text-stone-400" /></button>
+                    </div>
+
+                    {/* Content - Scrollable Middle */}
+                    <div className="flex-1 overflow-y-auto p-5 bg-stone-50 overscroll-contain">
+                        {renderContent()}
+                    </div>
+
+                    {/* Fixed Bottom Action Bar (Only shows when results are generated) */}
+                    {step === 2 && (
+                        <div className="flex-none p-4 bg-white border-t border-stone-100 pb-safe shadow-[0_-5px_20px_rgba(0,0,0,0.05)]">
+                             {/* MODIFIED: Different button action for 'post' task */}
+                             {task.id === 'post' ? (
+                                <div className="flex gap-3">
+                                    <Button onClick={() => setStep(1)} variant="secondary">換個主題</Button>
+                                    <Button onClick={onClose}>回到首頁</Button>
+                                </div>
+                             ) : (
+                                <Button onClick={onClose} variant="secondary">回到首頁</Button>
+                             )}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        function App() {
+            const [view, setView] = useState('welcome');
+            const [apiKey, setApiKey] = useState(DEFAULT_API_KEY);
+            const [keyStatus, setKeyStatus] = useState('idle');
+            const [keyErrorMsg, setKeyErrorMsg] = useState("");
+            const [activeModel, setActiveModel] = useState(TARGET_MODEL); 
+            const [profile, setProfile] = useState({});
+            const [activeTask, setActiveTask] = useState(null);
+            const [weather, setWeather] = useState(null);
+            const [dailyQuote, setDailyQuote] = useState(null);
+            const [showInfo, setShowInfo] = useState(false); // NEW STATE for Info Modal
+            const [showLogoutModal, setShowLogoutModal] = useState(false); // NEW STATE for Logout Modal
+            
+            const fileInputRef = useRef(null);
+
+            // --- LOCAL STORAGE LOGIC ---
+            useEffect(() => {
+                // Check LocalStorage on mount
+                const savedProfile = localStorage.getItem(LS_KEY_PROFILE);
+                const savedKey = localStorage.getItem(LS_KEY_API);
+
+                if (savedKey) setApiKey(savedKey);
+                
+                if (savedProfile) {
+                    try {
+                        const parsedProfile = JSON.parse(savedProfile);
+                        if (parsedProfile.name) {
+                            setProfile(parsedProfile);
+                            setView('dashboard'); // Auto Login
+                        }
+                    } catch (e) { console.error("Profile load failed", e); }
+                }
+            }, []);
+
+            // Save to LocalStorage whenever Profile or Key changes
+            useEffect(() => {
+                if (profile.name) localStorage.setItem(LS_KEY_PROFILE, JSON.stringify(profile));
+            }, [profile]);
+
+            useEffect(() => {
+                if (apiKey) localStorage.setItem(LS_KEY_API, apiKey);
+            }, [apiKey]);
+
+            const handleLogoutClick = () => {
+                setShowLogoutModal(true);
+            };
+
+            const confirmLogout = () => {
+                localStorage.removeItem(LS_KEY_PROFILE);
+                localStorage.removeItem(LS_KEY_API);
+                setProfile({});
+                setApiKey("");
+                setShowLogoutModal(false);
+                setView('welcome');
+            };
+
+            const handleVerify = async () => {
+                setKeyStatus('verifying');
+                setKeyErrorMsg("");
+                try { 
+                    await negotiateBestModel(apiKey); 
+                    setKeyStatus('success'); 
+                } catch (e) { 
+                    setKeyStatus('error');
+                    setKeyErrorMsg(e.message); 
+                }
+            };
+
+            const handleStart = () => setView('onboarding');
+            
+            const handleLoadProfile = (data) => {
+                setProfile(data);
+                alert(`讀取成功！歡迎回來 ${data.name || '民宿主人'}`);
+                setView('dashboard');
+            };
+            
+            const handleFileChange = async (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    try {
+                        const profile = await readKeyCard(file);
+                        handleLoadProfile(profile);
+                    } catch (err) { alert(err); }
+                }
+            };
+            
+            useEffect(() => {
+                if (view === 'dashboard' && apiKey && profile.location) {
+                    const run = async () => {
+                        try {
+                            const weatherData = await fetchRealWeather(apiKey, TARGET_MODEL, profile.location);
+                            if (weatherData) setWeather(weatherData);
+                            
+                            const quoteData = await generateDailyQuote(apiKey, TARGET_MODEL);
+                            if (quoteData) setDailyQuote(quoteData);
+                        } catch (e) {
+                            if (e.message && (e.message.includes("API key not valid") || e.message.includes("400"))) {
+                                alert("API Key 已失效或輸入錯誤，系統將自動登出，請重新輸入正確的 API Key。");
+                                localStorage.removeItem(LS_KEY_API);
+                                setApiKey("");
+                                setView('welcome');
+                            }
+                        }
+                    };
+                    run();
+                }
+            }, [view, apiKey, profile.location]);
+
+            if (view === 'welcome') return (
+                <React.Fragment>
+                    <WelcomeScreen onStartNew={handleStart} onUploadCard={handleLoadProfile} apiKey={apiKey} setApiKey={setApiKey} handleVerifyKey={handleVerify} keyStatus={keyStatus} errorMsg={keyErrorMsg} onShowInfo={() => setShowInfo(true)} />
+                    {showInfo && <InfoModal onClose={() => setShowInfo(false)} />}
+                </React.Fragment>
+            );
+            if (view === 'onboarding') return <OnboardingWizard data={profile} updateData={(d) => setProfile(prev => ({...prev, ...d}))} onFinish={() => setView('dashboard')} apiKey={apiKey} activeModel={activeModel} />;
+
+            return (
+                <div className="flex flex-col h-[100dvh] w-full bg-stone-100 font-sans text-stone-900 overflow-hidden relative">
+                    {/* Dashboard Scrollable Area */}
+                    <div className="flex-1 overflow-y-auto pb-safe">
+                        {/* Header */}
+                        <div className="bg-gradient-to-br from-teal-700 to-teal-900 text-white rounded-b-[2rem] shadow-xl p-6 pt-safe pb-8 mb-4">
+                            <div className="flex justify-between items-start mb-6 pt-4">
+                                <div><p className="text-teal-200 text-xs font-bold uppercase tracking-widest">Taiwan B&B Copilot</p><h1 className="text-2xl font-bold">{profile.name || "民宿主人"}</h1></div>
+                                <div className="flex gap-2">
+                                    <button onClick={() => setShowInfo(true)} className="p-2 bg-white/10 rounded-full backdrop-blur-md active:scale-95 hover:bg-white/20"><InfoIcon className="w-5 h-5 text-teal-100" /></button>
+                                    <button onClick={handleLogoutClick} className="p-2 bg-white/10 rounded-full backdrop-blur-md active:scale-95 hover:bg-white/20"><LogOutIcon className="w-5 h-5" /></button>
+                                </div>
+                            </div>
+                            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl flex items-center gap-4">
+                                <div className="text-center px-3 border-r border-white/20"><CloudIcon className="w-8 h-8 mx-auto mb-1 text-teal-200" /><span className="text-lg font-bold">{weather?.temp || "--"}°</span></div>
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-2 font-bold text-sm mb-1"><CalendarIcon className="w-4 h-4 text-teal-200" /> {getTodayInfo().date}</div>
+                                    <div className="text-xs text-teal-100 opacity-80">{dailyQuote?.zh || "用心款待"}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Grid */}
+                        <div className="px-6 grid grid-cols-2 gap-4 mb-8">
+                            {[
+                                {id: 'post', title: '社群貼文', icon: <PenToolIcon className="w-6 h-6"/>, color: 'text-orange-500', desc: '一鍵多平台'},
+                                {id: 'reply', title: '回覆評論', icon: <MessageSquareIcon className="w-6 h-6"/>, color: 'text-emerald-500', desc: '截圖/文字'},
+                                {id: 'photo-coach', title: '照片健檢', icon: <CameraIcon className="w-6 h-6"/>, color: 'text-blue-500', desc: '專業診斷'},
+                                {id: 'photo-fix', title: 'AI 調色', icon: <SlidersIcon className="w-6 h-6"/>, color: 'text-purple-500', desc: '畫質優化'},
+                                {id: 'marketing', title: '行銷創意', icon: <LightbulbIcon className="w-6 h-6"/>, color: 'text-yellow-500', desc: '活動提案'}
+                            ].map(t => (
+                                <Card key={t.id} onClick={() => setActiveTask(t)} className="p-5 flex flex-col gap-3 h-32 justify-between border-b-4 border-b-transparent hover:border-b-teal-500 transition-all">
+                                    <div className={`${t.color} p-2 bg-stone-50 rounded-xl w-fit shadow-sm`}>{t.icon}</div>
+                                    <div>
+                                        <h3 className="font-bold text-stone-800 text-sm">{t.title}</h3>
+                                        <p className="text-[10px] text-stone-400 mt-0.5 font-medium">{t.desc}</p>
+                                    </div>
+                                </Card>
+                            ))}
+                        </div>
+
+                        {/* List */}
+                        <div className="px-6 mb-20">
+                            <div className="flex justify-between items-center mb-4">
+                                <h2 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2"><SettingsIcon className="w-3 h-3"/> 其他工具</h2>
+                                <button onClick={() => generateKeyCard(profile).then(url => downloadImageFile(url, 'my-bnb-card.png'))} className="text-xs text-teal-600 font-bold underline flex items-center gap-1"><DownloadIcon className="w-3 h-3"/> 重新下載房卡</button>
+                            </div>
+                            <div className="space-y-3">
+                                {[
+                                    {id: 'attractions', title: '周邊景點介紹', icon: <MapIcon className="w-5 h-5"/>}, 
+                                    {id: 'story', title: '品牌故事優化', icon: <BookOpenIcon className="w-5 h-5"/>},
+                                    {id: 'faq', title: '常問問題集', icon: <FileQuestionIcon className="w-5 h-5"/>},
+                                    {id: 'translator', title: '菜單/公告翻譯', icon: <LanguagesIcon className="w-5 h-5"/>}
+                                ].map(t => (
+                                    <button key={t.id} onClick={() => setActiveTask(t)} className="w-full p-4 bg-white border border-stone-100 rounded-2xl flex items-center gap-4 shadow-sm active:scale-98 transition-all">
+                                        <div className="text-stone-400 p-2 bg-stone-50 rounded-lg">{t.icon}</div>
+                                        <div className="flex-1 text-left font-bold text-stone-700 text-sm">{t.title}</div>
+                                        <ChevronRightIcon className="w-4 h-4 text-stone-300" />
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="text-center py-8 text-stone-300 text-[10px]">
+                                <p>Created by TONY 楊文澤顧問</p>
+                                <p className="mt-1">版權所有 © 2025 All Rights Reserved.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png" className="hidden" />
+                    {activeTask && <TaskModal task={activeTask} onClose={() => setActiveTask(null)} profile={profile} apiKey={apiKey} activeModel={TARGET_MODEL} />}
+                    {showInfo && <InfoModal onClose={() => setShowInfo(false)} />}
+                    {showLogoutModal && <LogoutModal onClose={() => setShowLogoutModal(false)} onConfirm={confirmLogout} />}
+                </div>
+            );
+        };
+
+        // --- SAFE RENDER ---
+        window.addEventListener('load', () => {
+            const rootElement = document.getElementById('root');
+            if (rootElement) {
+                const root = ReactDOM.createRoot(rootElement);
+                root.render(<App />);
+            }
+        });
+    </script>
+</body>
+</html>
